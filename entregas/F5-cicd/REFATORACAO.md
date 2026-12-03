@@ -4,6 +4,11 @@ Engenharia de Software II, Grupo 5: Lucas Carvalho de Goes, Luka Gouvea e Gabrie
 
 ## 1. Funcionamento do pipeline
 
+Configuramos o workflow `.github/workflows/f5-pipeline.yml` para rodar a cada commit no repositorio. O pipeline executa tres jobs:
+
+1. **Testes unitarios (`unit-tests`)**: roda `npm test` usando o Vitest nos testes da API (`tests/api/`).
+2. **Deteccao de smells (`smell-detection`)**: roda o script `scripts/detect-god-class.mjs`. Se diagnosticar arquivos com o smell, cria uma issue no GitHub com a label `code-smell`. O script verifica se a issue ja existe antes de abrir outra, evitando duplicatas no mesmo arquivo.
+3. **Deploy em producao (`deploy`)**: roda apenas se os testes unitarios passarem e o commit estiver no branch `master`. O deploy e validado com `npm run build` e acionado na Vercel.
 A detecção de smells foi integrada ao CI/CD que o projeto já usava (detalhes em [docs/EXECUCAO.md](../../docs/EXECUCAO.md#cicd-com-github-actions)):
 
 1. **CI (`.github/workflows/ci.yml`)**: roda a cada commit de PR para a `master`. Verifica formatação, tipos, testes unitários (`npm test`, Vitest), build, SQL/RLS/concorrência, integração com Supabase local e E2E com Playwright. O check **CI aprovado** só passa se todas as suítes passarem.
