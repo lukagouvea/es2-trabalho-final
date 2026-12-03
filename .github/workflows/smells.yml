@@ -1,0 +1,68 @@
+name: Code smells
+
+# Informativo: não faz parte do CI aprovado nem do check Produção pronta.
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  god-module:
+    name: Detecção de God Module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: smells-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Rodar detector
+        id: detect
+        run: |
+          set +e
+          npm run --silent smells:detect > smells.json
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Listar smells no resumo
+        run: |
+          {
+            echo "## Code smells (God Module)"
+            if [ -s smells.json ]; then
+              jq -r '"- `\(.file)`: \(.totalLines) linhas, \(.topLevelFunctions) funções, fan-in \(.fanIn)"' smells.json
+            else
+              echo "Nenhum code smell detectado."
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir issues para smells novos
+        if: ${{ github.event_name == 'push' && steps.detect.outputs.exit_code == '1' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gh label create code-smell --color d73a4a --description "Code smell detectado pelo CI" --force
+          existing=$(gh issue list --label code-smell --state open --limit 200 --json title --jq '.[].title')
+
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            file=$(jq -r '.file' <<<"$line")
+            title="Code smell: God Module em $file"
+            if grep -qxF "$title" <<<"$existing"; then
+              echo "Issue já aberta para $file."
+              continue
+            fi
+            body=$(jq -r --arg sha "$COMMIT_SHA" '"O detector de God Module encontrou este smell no commit \($sha).\n\n- Arquivo: \(.file)\n- Total de linhas: \(.totalLines)\n- Funções de nível superior: \(.topLevelFunctions)\n- Fan-in: \(.fanIn)\n- Detalhes: \(.reason)\n\nPara resolver, divida as responsabilidades deste arquivo em módulos menores e feche esta issue no commit da refatoração."' <<<"$line")
+            gh issue create --title "$title" --body "$body" --label code-smell
+          done < smells.json

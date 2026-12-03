@@ -112,6 +112,8 @@ A branch de produção é `master`. O workflow **CI** roda em PRs para essa bran
 
 Os runners usam Ubuntu 24.04, Node.js 24 da `.nvmrc`, `npm ci` e cache do npm. O CI executa formatação, tipos, testes unitários, build, SQL/RLS/concorrência, integração com Supabase local e E2E. A build de validação usa configuração pública fictícia. As suítes de banco usam instâncias descartáveis locais; nenhuma conta hospedada é usada. O Chromium é instalado pelo Playwright e seu caminho é passado por `CAMPUS_CHROME`. Relatórios, screenshots e traces de falha ficam nos artefatos do job Navegador por sete dias.
 
+O workflow **Code smells** (`smells.yml`) roda `npm run smells:detect` em PRs e na `master` e lista no resumo da execução os arquivos diagnosticados como God Module. Só no push para a `master` ele abre issues com a label `code-smell`, sem duplicar as que já estão abertas. Ele não faz parte do **CI aprovado** nem do **Produção pronta**, então não bloqueia merge nem deploy.
+
 ### Ativação no GitHub e na Vercel
 
 Antes do primeiro merge que habilita o CD, suspenda a promoção automática em produção na Vercel (Production → desativar automatic aliasing). Isso evita publicação antes de cadastrar o check obrigatório. Mantenha a integração Git conectada e a branch de produção como `master`.
