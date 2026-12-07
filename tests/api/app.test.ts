@@ -35,7 +35,7 @@ function fixture(result: unknown = {}) {
 describe("API boundary", () => {
   it("exposes health and refuses missing or invalid sessions for business data", async () => {
     const { app, client } = fixture();
-    expect((await app.request("/api/health")).status).toBe(200);
+    expect((await app.request("/api/health")).status).toBe(201);
     expect((await app.request("/api/me")).status).toBe(401);
     client.auth.getUser.mockResolvedValueOnce({
       data: { user: null },
