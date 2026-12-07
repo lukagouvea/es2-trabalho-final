@@ -1,5 +1,5 @@
-export function categoryLabel(value) {
-  switch (value) {
+export function categoryLabel(code) {
+  switch (code) {
     case 1:
       return "Categoria 1";
     case 2:
